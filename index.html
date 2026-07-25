@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jurnal Mengajar Guru Digital - Plus Tanda Tangan Basah, Kota Sampit & Portal Orang Tua</title>
+  <meta name="description" content="Aplikasi Web Jurnal Harian Mengajar Guru Per-Kelas, Kota Sampit, Portal Pemantauan Orang Tua Siswa, Auto-Fill NIP & Multi-Mapel Guru, Cetak A4/F4/Folio/Letter/Legal.">
+  
+  <!-- Google Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Chart.js Library CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- App Header & Main Navigation -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">
+        <i class="fas fa-book-open-reader"></i>
+      </div>
+      <div class="brand-text">
+        <h4>Jurnal Mengajar Guru</h4>
+        <span>SMP Swasta Cita Bunda JHS Sampit</span>
+      </div>
+    </div>
+
+    <nav class="app-nav">
+      <button class="nav-btn active" data-tab="dashboardTab">
+        <i class="fas fa-chart-pie"></i> Dashboard
+      </button>
+      <button class="nav-btn" data-tab="formTab">
+        <i class="fas fa-pen-to-square"></i> Input Jurnal Per-Kelas
+      </button>
+      <button class="nav-btn" data-tab="historyTab">
+        <i class="fas fa-list-check"></i> Riwayat Jurnal
+      </button>
+      <button class="nav-btn" data-tab="parentPortalTab">
+        <i class="fas fa-users-viewfinder"></i> Portal Orang Tua
+      </button>
+      <button class="nav-btn" data-tab="settingsTab">
+        <i class="fas fa-sliders"></i> Pengaturan & Database
+      </button>
+    </nav>
+
+    <div class="header-actions">
+      <button onclick="copyParentPortalLink()" class="btn btn-secondary btn-sm" title="Salin Link Portal Pemantauan Orang Tua untuk Dibagikan ke WhatsApp">
+        <i class="fas fa-share-nodes"></i> Salin Link Orang Tua
+      </button>
+      <button onclick="openClassPrintModal()" class="btn btn-accent btn-sm" title="Cetak Jurnal Kelas Gabungan Banyak Guru">
+        <i class="fas fa-users-rectangle"></i> Cetak Jurnal Kelas
+      </button>
+      <button onclick="openGuruPrintModal()" class="btn btn-primary btn-sm" title="Cetak Jurnal Guru (Pilih Kertas & Urut Jam)">
+        <i class="fas fa-print"></i> Cetak Jurnal Guru
+      </button>
+    </div>
+  </header>
+
+  <!-- App Main Content Area -->
+  <main class="app-main">
+
+    <!-- TAB 1: DASHBOARD OVERVIEW -->
+    <section id="dashboardTab" class="tab-content active">
+      <div class="grid-3" style="margin-bottom: 1.5rem;">
+        <div class="stat-card" style="--stat-color: var(--primary); --stat-bg: var(--primary-light);">
+          <div class="stat-icon">
+            <i class="fas fa-calendar-check"></i>
+          </div>
+          <div class="stat-info">
+            <h3 id="statTotalJurnal">0</h3>
+            <p>Total Pertemuan Jurnal</p>
+          </div>
+        </div>
+
+        <div class="stat-card" style="--stat-color: var(--success); --stat-bg: var(--success-bg);">
+          <div class="stat-icon">
+            <i class="fas fa-user-check"></i>
+          </div>
+          <div class="stat-info">
+            <h3 id="statPersentaseHadir">0%</h3>
+            <p>Tingkat Kehadiran Siswa</p>
+          </div>
+        </div>
+
+        <div class="stat-card" style="--stat-color: var(--warning); --stat-bg: var(--warning-bg);">
+          <div class="stat-icon">
+            <i class="fas fa-user-clock"></i>
+          </div>
+          <div class="stat-info">
+            <h3 id="statTotalAbsen">0</h3>
+            <p>Total Siswa Tidak Hadir</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fas fa-chart-donut"></i> Distribusi Presensi Siswa</h2>
+          </div>
+          <div style="height: 280px; position: relative;">
+            <canvas id="attendanceChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fas fa-history"></i> Aktivitas Jurnal Terbaru</h2>
+            <button onclick="document.querySelector('[data-tab=\'historyTab\']').click()" class="btn btn-outline btn-sm">Lihat Semua</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tanggal / Jam</th>
+                  <th>Kelas</th>
+                  <th>Materi & Guru</th>
+                  <th>Presensi</th>
+                  <th>Status TTD</th>
+                </tr>
+              </thead>
+              <tbody id="recentActivityTbody">
+                <!-- Dynamically Rendered -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INPUT JURNAL HARIAN PER-KELAS -->
+    <section id="formTab" class="tab-content">
+      
+      <!-- LANGKAH 1: PILIH KELAS DULU -->
+      <div id="classSelectionStep">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <i class="fas fa-chalkboard"></i> Langkah 1: Pilih Kelas yang Diajar Hari Ini
+            </h2>
+            <span class="badge badge-info" style="font-size:0.85rem;">Pilih Kelas Dahulu</span>
+          </div>
+          
+          <p style="color:var(--text-muted); font-size:0.9rem;">
+            Silakan klik salah satu kartu kelas di bawah ini untuk memulai pengisian jurnal mengajar:
+          </p>
+
+          <!-- Dynamic Grid Cards Kelas -->
+          <div id="classSelectionGrid" class="class-grid">
+            <!-- Dynamically Populated by app.js -->
+          </div>
+
+          <!-- Option to type custom class name -->
+          <div style="margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color);">
+            <label style="font-size:0.9rem; font-weight:700; color:var(--text-main);">
+              <i class="fas fa-plus-circle"></i> Atau Ketik Nama Kelas Lain:
+            </label>
+            <div style="display:flex; gap:0.75rem; margin-top:0.5rem; max-width:480px;">
+              <input type="text" id="customClassNameInput" placeholder="Contoh: VII-C / IX-B">
+              <button type="button" onclick="handleCustomClassSelect()" class="btn btn-primary" style="white-space:nowrap;">
+                Pilih & Isi Jurnal <i class="fas fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LANGKAH 2: FORM ISIAN JURNAL KELAS -->
+      <div id="journalFormStep" style="display: none;">
+        <!-- Banner Kelas Aktif -->
+        <div class="active-class-banner">
+          <div class="active-class-info">
+            <p><i class="fas fa-school"></i> MENGISI JURNAL UNTUK KELAS:</p>
+            <h3 id="activeClassName">VII-A</h3>
+          </div>
+          <button type="button" onclick="backToClassSelection()" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.2); color:white; border:none;">
+            <i class="fas fa-arrow-left"></i> Ganti Kelas Lain
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fas fa-square-plus"></i> Form Pelaksanaan Pembelajaran</h2>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Mendukung Guru Mengampu 2+ Mapel & Auto-Fill NIP</span>
+          </div>
+
+          <form id="journalForm">
+            <!-- Hidden Kelas Input bound to selected class -->
+            <input type="hidden" id="entryKelas">
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="entryTanggal">Tanggal Pertemuan <span class="required">*</span></label>
+                <input type="date" id="entryTanggal" required>
+              </div>
+
+              <div class="form-group">
+                <label for="entryPertemuan">Pertemuan Ke- <span class="required">*</span></label>
+                <input type="number" id="entryPertemuan" min="1" required>
+              </div>
+
+              <div class="form-group">
+                <label for="entryJam">Jam Ke / Durasi Waktu <span class="required">*</span></label>
+                <input type="text" id="entryJam" placeholder="Contoh: Jam 1 - 2 (07.00 - 08.30)" required>
+              </div>
+            </div>
+
+            <!-- Section Dynamic Auto-Fill Guru & Multi-Mapel -->
+            <div class="form-row" style="background:var(--primary-light); padding:1.25rem; border-radius:var(--radius-md); border:1px solid var(--primary-border); margin-bottom:1.25rem;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="entryNamaGuru" style="color:var(--primary); font-weight:700;">
+                  <i class="fas fa-magic"></i> Nama Guru Pengajar <span class="required">*</span> (Auto-Fill)
+                </label>
+                <input type="text" id="entryNamaGuru" list="teachersDatalist" placeholder="Ketik atau pilih nama guru..." required autocomplete="off">
+                <datalist id="teachersDatalist">
+                  <!-- Dynamically Populated -->
+                </datalist>
+                <small style="color:var(--text-muted); font-size:0.75rem; display:block; margin-top:2px;">
+                  💡 Pilih dari daftar guru agar NIP & pilihan Mapel terisi otomatis.
+                </small>
+              </div>
+
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="entryNipGuru">NIP Guru Pengajar (Otomatis)</label>
+                <input type="text" id="entryNipGuru" placeholder="NIP terisi otomatis...">
+              </div>
+
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="entryMapel" style="color:var(--primary); font-weight:700;">
+                  <i class="fas fa-book-bookmark"></i> Mata Pelajaran <span class="required">*</span> (Dukungan Multi-Mapel)
+                </label>
+                <input type="text" id="entryMapel" list="mapelDatalist" placeholder="Mata pelajaran yang diajar..." required autocomplete="off">
+                <datalist id="mapelDatalist">
+                  <!-- Dynamically Populated for Multi-Mapel Teachers -->
+                </datalist>
+                <small style="color:var(--text-muted); font-size:0.75rem; display:block; margin-top:2px;">
+                  💡 Pilih mata pelajaran yang diampu hari ini.
+                </small>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="entryMateri">Materi Pembelajaran / Sub Pokok Bahasan <span class="required">*</span></label>
+              <input type="text" id="entryMateri" placeholder="Judul materi atau modul ajar yang disampaikan hari ini" required>
+            </div>
+
+            <div class="form-group">
+              <label for="entryTujuan">Tujuan Pembelajaran (TP) / Capaian Pembelajaran (CP)</label>
+              <textarea id="entryTujuan" rows="2" placeholder="Tuliskan indikator atau TP yang dicapai siswa"></textarea>
+            </div>
+
+            <!-- Section Presensi Siswa -->
+            <div class="form-group">
+              <label><i class="fas fa-users"></i> Rekapitulasi Presensi Siswa</label>
+              <div class="attendance-grid">
+                <div class="att-box">
+                  <label style="color:var(--success);">Hadir (H)</label>
+                  <input type="number" id="entryHadir" min="0" value="32">
+                </div>
+                <div class="att-box">
+                  <label style="color:var(--warning);">Sakit (S)</label>
+                  <input type="number" id="entrySakit" min="0" value="0">
+                </div>
+                <div class="att-box">
+                  <label style="color:var(--info);">Izin (I)</label>
+                  <input type="number" id="entryIzin" min="0" value="0">
+                </div>
+                <div class="att-box">
+                  <label style="color:var(--danger);">Alpa (A)</label>
+                  <input type="number" id="entryAlpa" min="0" value="0">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="entryAbsenList">Catatan Nama Siswa Tidak Hadir / Keterangan Absen</label>
+              <textarea id="entryAbsenList" rows="2" placeholder="Contoh: Sakit: Budi (Demam), Izin: Siti (Acara Keluarga)"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="entryCatatan">Catatan Kegiatan Pembelajaran / Kendala & Refleksi</label>
+              <textarea id="entryCatatan" rows="3" placeholder="Catatan keaktifan siswa, kendala fasilitas, atau refleksi mengajar hari ini"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="entryPenugasan">Penugasan / PR Siswa (Opsional)</label>
+              <input type="text" id="entryPenugasan" placeholder="Tugas mandiri atau kelompok yang diberikan ke siswa">
+            </div>
+
+            <!-- SECTION TANDA TANGAN -->
+            <div class="form-group" style="margin-top: 1.5rem;">
+              <label><i class="fas fa-signature"></i> Tanda Tangan Digital / Basah</label>
+              
+              <div class="grid-2">
+                <!-- Signature Box Guru -->
+                <div class="signature-card-box">
+                  <h4 style="font-size:0.9rem; font-weight:700; margin-bottom:0.5rem; color:var(--text-main);">
+                    Tanda Tangan Guru Mata Pelajaran
+                  </h4>
+                  
+                  <input type="hidden" id="entryTtdGuru">
+                  <img id="previewTtdGuruForm" class="signature-preview" style="display:none;" alt="TTD Guru">
+                  <div class="signature-placeholder">Sedia kolom Tanda Tangan Basah (atau buat TTD digital di bawah)</div>
+                  
+                  <div style="display:flex; justify-center; gap:0.5rem; margin-top:0.75rem; flex-wrap:wrap;">
+                    <button type="button" onclick="openSignatureModal('entryTtdGuru', 'previewTtdGuruForm', 'Tanda Tangan Guru Mata Pelajaran')" class="btn btn-outline btn-sm">
+                      <i class="fas fa-pen-line"></i> Buat TTD Canvas
+                    </button>
+                    <label class="btn btn-secondary btn-sm" style="margin:0; cursor:pointer;">
+                      <i class="fas fa-upload"></i> Unggah Gambar
+                      <input type="file" accept="image/*" style="display:none;" onchange="handleSignatureFileUpload(event, 'entryTtdGuru', 'previewTtdGuruForm')">
+                    </label>
+                    <button type="button" onclick="clearSignatureField('entryTtdGuru', 'previewTtdGuruForm')" class="btn btn-secondary btn-sm">
+                      <i class="fas fa-rotate-left"></i> Reset
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Signature Box Kepala Sekolah -->
+                <div class="signature-card-box">
+                  <h4 style="font-size:0.9rem; font-weight:700; margin-bottom:0.5rem; color:var(--text-main);">
+                    Tanda Tangan Kepala Sekolah / Supervisor
+                  </h4>
+                  
+                  <input type="hidden" id="entryTtdKepsek">
+                  <img id="previewTtdKepsekForm" class="signature-preview" style="display:none;" alt="TTD Kepsek">
+                  <div class="signature-placeholder">Sedia kolom Tanda Tangan Basah (atau buat TTD digital di bawah)</div>
+                  
+                  <div style="display:flex; justify-center; gap:0.5rem; margin-top:0.75rem; flex-wrap:wrap;">
+                    <button type="button" onclick="openSignatureModal('entryTtdKepsek', 'previewTtdKepsekForm', 'Tanda Tangan Kepala Sekolah')" class="btn btn-outline btn-sm">
+                      <i class="fas fa-pen-line"></i> Buat TTD Canvas
+                    </button>
+                    <label class="btn btn-secondary btn-sm" style="margin:0; cursor:pointer;">
+                      <i class="fas fa-upload"></i> Unggah Gambar
+                      <input type="file" accept="image/*" style="display:none;" onchange="handleSignatureFileUpload(event, 'entryTtdKepsek', 'previewTtdKepsekForm')">
+                    </label>
+                    <button type="button" onclick="clearSignatureField('entryTtdKepsek', 'previewTtdKepsekForm')" class="btn btn-secondary btn-sm">
+                      <i class="fas fa-rotate-left"></i> Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top: 2rem; display:flex; justify-content: flex-end; gap: 1rem;">
+              <button type="button" onclick="backToClassSelection()" class="btn btn-secondary btn-lg">Batal / Ganti Kelas</button>
+              <button type="submit" class="btn btn-primary btn-lg">
+                <i class="fas fa-floppy-disk"></i> <span id="formSubmitBtnText">Simpan Jurnal Mengajar</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TAB 3: RIWAYAT & DAFTAR JURNAL -->
+    <section id="historyTab" class="tab-content">
+      <div class="filter-bar">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" id="searchJournal" placeholder="Cari materi, nama guru, atau catatan...">
+        </div>
+
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <select id="filterKelas" style="width: auto;">
+            <option value="">Semua Kelas</option>
+          </select>
+          
+          <input type="date" id="filterTanggal" style="width: auto;" title="Filter Tanggal">
+
+          <button onclick="document.getElementById('searchJournal').value=''; document.getElementById('filterKelas').value=''; document.getElementById('filterTanggal').value=''; renderJournalTable();" class="btn btn-secondary btn-sm">
+            <i class="fas fa-filter-circle-xmark"></i> Reset Filter
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-folder-open"></i> Data Riwayat Jurnal Harian Mengajar (Urut Jam & Tanggal)</h2>
+          <div style="display:flex; gap:0.5rem;">
+            <button onclick="openClassPrintModal()" class="btn btn-accent btn-sm">
+              <i class="fas fa-users-rectangle"></i> Cetak Jurnal Kelas (Gabungan All Guru)
+            </button>
+            <button onclick="openGuruPrintModal()" class="btn btn-outline btn-sm">
+              <i class="fas fa-file-pdf"></i> Cetak Jurnal Guru
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th width="14%">Tanggal / Jam</th>
+                <th width="10%">Kelas</th>
+                <th width="28%">Materi & Guru Pengajar</th>
+                <th width="14%">Presensi Siswa</th>
+                <th width="18%">Catatan / Kendala</th>
+                <th width="8%" style="text-align:center;">TTD</th>
+                <th width="8%">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="journalTableTbody">
+              <!-- Dynamically Rendered -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PORTAL PEMANTAUAN JURNAL ORANG TUA SISWA -->
+    <section id="parentPortalTab" class="tab-content">
+      <div class="card" style="border-top:4px solid var(--accent); background:linear-gradient(to bottom, #f0fdf4, #ffffff);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+          <div>
+            <span class="badge badge-success" style="font-size:0.85rem; padding:0.4rem 0.8rem;">
+              <i class="fas fa-eye"></i> Mode Pemantauan Orang Tua / Wali Siswa
+            </span>
+            <h2 id="parentSchoolTitle" style="color:var(--primary); font-weight:800; font-size:1.5rem; margin-top:0.35rem;">SMP Swasta Cita Bunda JHS Sampit</h2>
+            <p id="parentSchoolAddress" style="color:var(--text-muted); font-size:0.85rem;">Jl. Kapten Mulyono No.63, Sampit, Kotawaringin Timur</p>
+          </div>
+
+          <div style="display:flex; gap:0.5rem;">
+            <button onclick="copyParentPortalLink()" class="btn btn-accent">
+              <i class="fas fa-share-nodes"></i> Salin Link Portal untuk Orang Tua
+            </button>
+          </div>
+        </div>
+
+        <hr style="border:0; border-top:1px solid var(--border-color); margin:1rem 0;">
+
+        <!-- Filter Kelas untuk Orang Tua -->
+        <div style="display:flex; align-items:center; gap:0.75rem; background:white; padding:0.85rem 1.25rem; border-radius:var(--radius-md); border:1px solid var(--border-color); margin-bottom:1.5rem;">
+          <label for="parentClassFilter" style="font-weight:700; color:var(--text-main); white-space:nowrap; margin:0;">
+            <i class="fas fa-filter"></i> Pilih Kelas Anak Anda:
+          </label>
+          <select id="parentClassFilter" onchange="renderParentPortalView()" style="max-width:280px; margin:0;">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <!-- Dynamic List Timeline Jurnal Mengajar untuk Orang Tua -->
+        <div id="parentPortalContent">
+          <!-- Dynamically Rendered by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PENGATURAN IDENTITAS GURU & MASTER DATABASE -->
+    <section id="settingsTab" class="tab-content">
+      <div class="grid-2">
+        
+        <!-- Identitas Sekolah & Profil Guru Utama -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fas fa-id-card"></i> Identitas Sekolah & Profil Utama</h2>
+          </div>
+
+          <form id="profileForm">
+            <div class="form-group">
+              <label for="settingNamaSekolah">Nama Sekolah / Instansi <span class="required">*</span></label>
+              <input type="text" id="settingNamaSekolah" placeholder="Contoh: SMP Swasta Cita Bunda JHS Sampit" required>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="settingAlamatSekolah">Alamat Sekolah</label>
+                <input type="text" id="settingAlamatSekolah" placeholder="Jl. Kapten Mulyono No. 63, Sampit">
+              </div>
+
+              <div class="form-group">
+                <label for="settingKotaSekolah" style="color:var(--primary); font-weight:700;">
+                  <i class="fas fa-location-dot"></i> Kota Tempat Cetak Dokumen <span class="required">*</span>
+                </label>
+                <input type="text" id="settingKotaSekolah" placeholder="Contoh: Sampit" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="settingNamaGuru">Nama Lengkap Guru Utama <span class="required">*</span></label>
+                <input type="text" id="settingNamaGuru" required>
+              </div>
+
+              <div class="form-group">
+                <label for="settingNipGuru">NIP Guru <span class="required">*</span></label>
+                <input type="text" id="settingNipGuru" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="settingMapel">Mata Pelajaran Utama (Pisahkan Koma jika 2+ Mapel)</label>
+                <input type="text" id="settingMapel" placeholder="Contoh: Bahasa Indonesia, Sastra Indonesia">
+              </div>
+
+              <div class="form-group">
+                <label for="settingKelasDefault">Kelas Default</label>
+                <input type="text" id="settingKelasDefault" placeholder="Contoh: VII-A">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="settingTahunAjaran">Tahun Ajaran</label>
+                <input type="text" id="settingTahunAjaran" placeholder="2025/2026">
+              </div>
+
+              <div class="form-group">
+                <label for="settingSemester">Semester</label>
+                <select id="settingSemester">
+                  <option value="Ganjil">Ganjil</option>
+                  <option value="Genap">Genap</option>
+                </select>
+              </div>
+            </div>
+
+            <hr style="border:0; border-top:1px solid var(--border-color); margin: 1.5rem 0;">
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="settingNamaKepsek">Nama Kepala Sekolah / Supervisor</label>
+                <input type="text" id="settingNamaKepsek" placeholder="Nama Lengkap Kepala Sekolah">
+              </div>
+
+              <div class="form-group">
+                <label for="settingNipKepsek">NIP Kepala Sekolah</label>
+                <input type="text" id="settingNipKepsek" placeholder="NIP Kepala Sekolah">
+              </div>
+            </div>
+
+            <!-- Master Default Signatures -->
+            <div class="form-group" style="margin-top:1rem;">
+              <label><i class="fas fa-signature"></i> Master Tanda Tangan Bawaan (Auto-Sign Digital)</label>
+              
+              <div class="grid-2">
+                <!-- Master Guru Signature -->
+                <div class="signature-card-box">
+                  <h4 style="font-size:0.85rem; font-weight:700;">TTD Guru Master</h4>
+                  <input type="hidden" id="settingTtdGuru">
+                  <img id="previewTtdGuruSetting" class="signature-preview" style="display:none;">
+                  <div class="signature-placeholder">Belum set TTD default</div>
+                  <div style="margin-top:0.5rem; display:flex; gap:0.25rem; justify-content:center;">
+                    <button type="button" onclick="openSignatureModal('settingTtdGuru', 'previewTtdGuruSetting', 'Tanda Tangan Master Guru')" class="btn btn-outline btn-sm">Canvas</button>
+                    <button type="button" onclick="clearSignatureField('settingTtdGuru', 'previewTtdGuruSetting')" class="btn btn-secondary btn-sm">Reset</button>
+                  </div>
+                </div>
+
+                <!-- Master Kepsek Signature -->
+                <div class="signature-card-box">
+                  <h4 style="font-size:0.85rem; font-weight:700;">TTD Kepsek Master</h4>
+                  <input type="hidden" id="settingTtdKepsek">
+                  <img id="previewTtdKepsekSetting" class="signature-preview" style="display:none;">
+                  <div class="signature-placeholder">Belum set TTD default</div>
+                  <div style="margin-top:0.5rem; display:flex; gap:0.25rem; justify-content:center;">
+                    <button type="button" onclick="openSignatureModal('settingTtdKepsek', 'previewTtdKepsekSetting', 'Tanda Tangan Master Kepala Sekolah')" class="btn btn-outline btn-sm">Canvas</button>
+                    <button type="button" onclick="clearSignatureField('settingTtdKepsek', 'previewTtdKepsekSetting')" class="btn btn-secondary btn-sm">Reset</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg" style="width:100%; margin-top:1.5rem;">
+              <i class="fas fa-save"></i> Simpan Profil & Identitas
+            </button>
+          </form>
+        </div>
+
+        <!-- Master Database Wali Kelas Per-Kelas & Master Database Guru -->
+        <div>
+          <!-- MASTER DATABASE WALI KELAS PER KELAS -->
+          <div class="card" style="margin-bottom:1.5rem; border-color:#99f6e4;">
+            <div class="card-header" style="border-bottom-color:#ccfbf1;">
+              <h2 class="card-title" style="color:var(--accent);"><i class="fas fa-user-shield"></i> Master Database Wali Kelas Per-Kelas</h2>
+            </div>
+
+            <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
+              Kelola daftar Wali Kelas untuk setiap rombel/kelas agar otomatis tercantum pada lembar cetak Jurnal Kelas.
+            </p>
+
+            <!-- Form Tambah/Update Wali Kelas -->
+            <form id="addWaliForm" style="background:var(--accent-light); padding:1rem; border-radius:var(--radius-md); border:1px solid #99f6e4; margin-bottom:1rem;">
+              <h4 id="waliFormTitle" style="font-size:0.85rem; font-weight:700; color:var(--accent); margin-bottom:0.75rem;">+ Tambah / Atur Wali Kelas</h4>
+              <div class="form-row" style="gap:0.5rem; margin-bottom:0.5rem;">
+                <input type="text" id="newWaliKelasName" placeholder="Kelas (Contoh: VII-A / VIII-B)" required style="padding:0.5rem;">
+                <input type="text" id="newWaliNama" placeholder="Nama Lengkap Wali Kelas" required style="padding:0.5rem;">
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <input type="text" id="newWaliNip" placeholder="NIP Wali Kelas (Opsional)" style="padding:0.5rem;">
+              </div>
+              <div style="display:flex; gap:0.5rem;">
+                <button type="submit" class="btn btn-accent btn-sm" style="flex:1;">
+                  <i class="fas fa-save"></i> <span id="waliSubmitBtnText">Simpan Wali Kelas</span>
+                </button>
+                <button type="button" id="cancelWaliEditBtn" onclick="cancelEditWaliKelas()" class="btn btn-secondary btn-sm" style="display:none;">
+                  Batal Edit
+                </button>
+              </div>
+            </form>
+
+            <div class="table-responsive" style="max-height: 220px;">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th width="8%">No</th>
+                    <th>Kelas</th>
+                    <th>Nama Wali Kelas</th>
+                    <th>NIP Wali Kelas</th>
+                    <th width="18%">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="waliKelasTableTbody">
+                  <!-- Dynamically Rendered -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Master Database Guru Management -->
+          <div class="card" style="margin-bottom:1.5rem;">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fas fa-users-gear"></i> Master Database Guru & Multi-Mapel</h2>
+            </div>
+            
+            <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
+              Catatan: 1 Guru dapat mengampu 2 atau lebih mata pelajaran (pisahkan nama mapel dengan tanda koma).
+            </p>
+
+            <!-- Quick Add / Edit Teacher Form -->
+            <form id="addTeacherForm" style="background:var(--bg-main); padding:1rem; border-radius:var(--radius-md); border:1px solid var(--border-color); margin-bottom:1rem;">
+              <h4 id="teacherFormTitle" style="font-size:0.85rem; font-weight:700; margin-bottom:0.75rem;">+ Tambah Data Guru Baru (Multi-Mapel)</h4>
+              <div class="form-group" style="margin-bottom:0.5rem;">
+                <input type="text" id="newTeacherName" placeholder="Nama Guru Lengkap (dengan Gelar)" required style="padding:0.5rem;">
+              </div>
+              <div class="form-row" style="gap:0.5rem; margin-bottom:0.5rem;">
+                <input type="text" id="newTeacherNip" placeholder="NIP Guru" style="padding:0.5rem;">
+                <input type="text" id="newTeacherMapel" placeholder="Mata Pelajaran (Contoh: Fisika, IPA)" style="padding:0.5rem;">
+              </div>
+              <div style="display:flex; gap:0.5rem;">
+                <button type="submit" class="btn btn-outline btn-sm" style="flex:1;">
+                  <i class="fas fa-save"></i> <span id="teacherSubmitBtnText">Simpan Guru ke Database</span>
+                </button>
+                <button type="button" id="cancelTeacherEditBtn" onclick="cancelEditTeacher()" class="btn btn-secondary btn-sm" style="display:none;">
+                  Batal Edit
+                </button>
+              </div>
+            </form>
+
+            <div class="table-responsive" style="max-height: 220px;">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th width="8%">No</th>
+                    <th>Nama Guru</th>
+                    <th>NIP</th>
+                    <th>Mata Pelajaran (Multi-Mapel)</th>
+                    <th width="18%">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="teachersTableTbody">
+                  <!-- Dynamically Rendered -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Backup Box -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fas fa-database"></i> Backup & Cadangan Data</h2>
+            </div>
+            <p style="color:var(--text-muted); font-size:0.875rem; margin-bottom:1.25rem;">
+              Simpan cadangan data profil, jurnal, wali kelas, dan database guru Anda dalam bentuk berkas JSON.
+            </p>
+
+            <div style="display:flex; flex-direction:column; gap:0.75rem;">
+              <button onclick="exportBackupJSON()" class="btn btn-outline btn-lg" style="width:100%;">
+                <i class="fas fa-download"></i> Ekspor Cadangan Data (JSON)
+              </button>
+
+              <label class="btn btn-secondary btn-lg" style="width:100%; cursor:pointer; text-align:center;">
+                <i class="fas fa-upload"></i> Impor / Pulihkan Data
+                <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- APP FOOTER -->
+  <footer class="app-footer">
+    <p>&copy; Hak Cipta Laode Abdul Rahman.</p>
+  </footer>
+
+  <!-- MODAL CETAK JURNAL KELAS GABUNGAN MULTI-GURU -->
+  <div id="classPrintModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas fa-users-rectangle" style="color:var(--accent);"></i> Cetak Jurnal Mengajar Kelas
+        </h3>
+        <button onclick="closeClassPrintModal()" class="modal-close"><i class="fas fa-times"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <p style="font-size:0.875rem; color:var(--text-muted); margin-bottom:1.25rem;">
+          Gabungkan semua jurnal mengajar dari berbagai guru yang mengajar di kelas dan tanggal yang sama dalam 1 format cetak agenda kelas (Diurutkan otomatis berdasar jam mengajar).
+        </p>
+
+        <div class="form-group">
+          <label for="printClassSelect">Pilih Kelas / Rombel <span class="required">*</span></label>
+          <select id="printClassSelect" required>
+            <!-- Populated Dynamically -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="printPaperSize"><i class="fas fa-scroll"></i> Pilih Ukuran Kertas Cetak</label>
+          <select id="printPaperSize">
+            <option value="A4" selected>A4 (210 x 297 mm) - Ukuran Kertas SMPS Cita Bunda</option>
+            <option value="F4">F4 / Folio (215 x 330 mm) - Ukuran Kertas SMPS Cita Bunda</option>
+            <option value="Letter">Letter (216 x 279 mm)</option>
+            <option value="Legal">Legal (216 x 356 mm)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="printSignatureType">Model Tanda Tangan Dokumen Cetak</label>
+          <select id="printSignatureType">
+            <option value="wet">Tanda Tangan / Paraf Basah (Garis Fisik Pulpen)</option>
+            <option value="digital">Tanda Tangan Digital Canvas (Jika ada)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="printDateMode">Mode Filter Tanggal</label>
+          <select id="printDateMode" onchange="const isRange = this.value==='range'; document.getElementById('endDateBox').style.display = isRange ? 'block' : 'none';">
+            <option value="daily">Tanggal Spesifik (Harian)</option>
+            <option value="range">Rentang Tanggal (Mingguan / Bulanan)</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="printDateStart">Tanggal <span class="required">*</span></label>
+            <input type="date" id="printDateStart" required>
+          </div>
+
+          <div class="form-group" id="endDateBox" style="display:none;">
+            <label for="printDateEnd">Sampai Tanggal</label>
+            <input type="date" id="printDateEnd">
+          </div>
+        </div>
+
+        <div style="margin-top:1.5rem; display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" onclick="closeClassPrintModal()" class="btn btn-secondary">Batal</button>
+          <button type="button" onclick="printConsolidatedClassJournal()" class="btn btn-accent">
+            <i class="fas fa-print"></i> Cetak Jurnal Kelas
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CETAK JURNAL GURU PRIBADI (PILIH KERTAS) -->
+  <div id="guruPrintModal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas fa-print" style="color:var(--primary);"></i> Cetak Jurnal Mengajar Guru
+        </h3>
+        <button onclick="closeGuruPrintModal()" class="modal-close"><i class="fas fa-times"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <p style="font-size:0.875rem; color:var(--text-muted); margin-bottom:1.25rem;">
+          Cetak seluruh riwayat agenda mengajar pribadi guru (diurutkan kronologis berdasarkan tanggal & jam mengajar).
+        </p>
+
+        <div class="form-group">
+          <label for="printGuruPaperSize"><i class="fas fa-scroll"></i> Pilih Ukuran Kertas Cetak</label>
+          <select id="printGuruPaperSize">
+            <option value="A4" selected>A4 (210 x 297 mm) - Ukuran Kertas SMPS Cita Bunda</option>
+            <option value="F4">F4 / Folio (215 x 330 mm) - Ukuran Kertas SMPS Cita Bunda</option>
+            <option value="Letter">Letter (216 x 279 mm)</option>
+            <option value="Legal">Legal (216 x 356 mm)</option>
+          </select>
+        </div>
+
+        <div style="margin-top:1.5rem; display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" onclick="closeGuruPrintModal()" class="btn btn-secondary">Batal</button>
+          <button type="button" onclick="const p = document.getElementById('printGuruPaperSize').value; closeGuruPrintModal(); printFullJournalReport(p);" class="btn btn-primary">
+            <i class="fas fa-print"></i> Cetak Dokumen Jurnal
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS SIGNATURE MODAL POPUP -->
+  <div id="signatureModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 id="sigModalTitle" class="modal-title">
+          <i class="fas fa-signature" style="color:var(--primary);"></i> Canvas Tanda Tangan Digital
+        </h3>
+        <button onclick="closeSignatureModal()" class="modal-close"><i class="fas fa-times"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">
+          Goreskan tanda tangan Anda di area putih di bawah ini menggunakan mouse atau sentuhan jari.
+        </p>
+
+        <!-- Canvas Drawing Surface -->
+        <div class="canvas-wrapper">
+          <canvas id="signatureCanvas"></canvas>
+        </div>
+
+        <!-- Canvas Toolbar Controls -->
+        <div class="canvas-toolbar">
+          <div class="color-options">
+            <span style="font-size:0.8rem; font-weight:600; color:var(--text-muted);">Warna Tinta:</span>
+            <button type="button" class="color-btn active" style="background:#1e4ed8;" onclick="activeSignaturePad.setColor('#1e4ed8'); document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active')); this.classList.add('active');" title="Royal Blue Ink"></button>
+            <button type="button" class="color-btn" style="background:#0f172a;" onclick="activeSignaturePad.setColor('#0f172a'); document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active')); this.classList.add('active');" title="Black Ink"></button>
+          </div>
+
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" onclick="activeSignaturePad.undo()" class="btn btn-secondary btn-sm">
+              <i class="fas fa-rotate-left"></i> Undo
+            </button>
+            <button type="button" onclick="activeSignaturePad.clear()" class="btn btn-danger btn-sm">
+              <i class="fas fa-eraser"></i> Hapus (Clear)
+            </button>
+          </div>
+        </div>
+
+        <div style="margin-top:1.25rem; display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" onclick="closeSignatureModal()" class="btn btn-secondary">Batal</button>
+          <button type="button" onclick="saveSignatureFromModal()" class="btn btn-primary">
+            <i class="fas fa-check"></i> Gunakan Tanda Tangan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- HIDDEN PRINT AREA (POPULATED DYNAMICALLY FOR A4/F4/LETTER/LEGAL PRINTING) -->
+  <div id="print-area"></div>
+
+  <!-- APPLICATION SCRIPTS -->
+  <script src="js/signature-pad.js"></script>
+  <script src="js/sample-data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    function openGuruPrintModal() {
+      const modal = document.getElementById('guruPrintModal');
+      if (modal) modal.classList.add('active');
+    }
+    function closeGuruPrintModal() {
+      const modal = document.getElementById('guruPrintModal');
+      if (modal) modal.classList.remove('active');
+    }
+  </script>
+</body>
+</html>
